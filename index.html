@@ -1,0 +1,786 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>터치 방법 실습</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* 스마트폰 터치 영역 기본 제스처 방지 */
+        .touch-area {
+            touch-action: none;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
+        }
+        /* 길게 누르기 진행 링 */
+        @keyframes progressRing {
+            from { stroke-dashoffset: 188.4; }
+            to { stroke-dashoffset: 0; }
+        }
+        .long-press-active .progress-circle {
+            animation: progressRing 0.6s linear forwards;
+        }
+        /* 앱 실행 팝업 애니메이션 */
+        @keyframes appOpen {
+            0% { transform: scale(0.8); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .animate-app-open {
+            animation: appOpen 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        /* 배경화면 그라데이션 */
+        .wallpaper-1 {
+            background: linear-gradient(155deg, #0f172a 0%, #1e3a8a 45%, #2563eb 100%);
+        }
+        .wallpaper-2 {
+            background: linear-gradient(155deg, #18181b 0%, #312e81 55%, #4338ca 100%);
+        }
+        .wallpaper-3 {
+            background: linear-gradient(155deg, #042f2e 0%, #0f766e 55%, #14b8a6 100%);
+        }
+        /* 부드러운 전환 */
+        .smooth-transform {
+            transition: transform 0.28s cubic-bezier(0.25, 0.8, 0.25, 1);
+        }
+        /* 단계 카드 숨김/표시 */
+        .step-card {
+            display: none;
+        }
+        .step-card.active {
+            display: block;
+            animation: appOpen 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        /* 터치 대상 강조 펄스 링 */
+        @keyframes touchGuide {
+            0% { transform: scale(1); opacity: 0.9; }
+            70% { transform: scale(1.22); opacity: 0; }
+            100% { transform: scale(1.22); opacity: 0; }
+        }
+        .touch-guide-ring::after {
+            content: '';
+            position: absolute;
+            inset: -4px;
+            border-radius: 1.4rem;
+            border: 2.5px solid #818cf8;
+            animation: touchGuide 1.4s ease-out infinite;
+            pointer-events: none;
+        }
+        /* 밀기 화살표 흔들림 */
+        @keyframes swipeHintLeft {
+            0%, 100% { transform: translateX(0); opacity: 0.9; }
+            50% { transform: translateX(-6px); opacity: 0.4; }
+        }
+        .animate-swipe-left {
+            animation: swipeHintLeft 1.2s ease-in-out infinite;
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-slate-900 via-slate-800 to-indigo-950 min-h-screen py-6 px-3 font-sans text-slate-800 flex items-center justify-center">
+
+    <!-- 스마트폰 세로 모드 최적화 컨테이너 -->
+    <div class="w-full max-w-sm mx-auto">
+        <!-- 상단 진행 표시 -->
+        <div class="flex items-center justify-between px-2 mb-3 text-xs font-semibold text-slate-300">
+            <span id="stepCounter">1 / 6</span>
+            <div class="flex gap-1.5" id="stepDots">
+                <span class="w-6 h-1.5 rounded-full bg-indigo-400 transition-all"></span>
+                <span class="w-2 h-1.5 rounded-full bg-slate-600 transition-all"></span>
+                <span class="w-2 h-1.5 rounded-full bg-slate-600 transition-all"></span>
+                <span class="w-2 h-1.5 rounded-full bg-slate-600 transition-all"></span>
+                <span class="w-2 h-1.5 rounded-full bg-slate-600 transition-all"></span>
+                <span class="w-2 h-1.5 rounded-full bg-slate-600 transition-all"></span>
+            </div>
+        </div>
+
+        <div class="relative">
+
+            <!-- 1. 짧게 한 번 누르기 (실제 앱 실행 화면) -->
+            <div class="step-card active bg-slate-950 rounded-[2.6rem] p-2.5 shadow-2xl border border-slate-700/80 ring-1 ring-white/10">
+                <div class="bg-white rounded-[2rem] overflow-hidden">
+                    <div class="bg-slate-900 text-white pt-2 pb-2.5 px-4 flex flex-col items-center">
+                        <div class="w-16 h-1 bg-slate-700 rounded-full mb-2"></div>
+                        <div class="font-bold text-sm tracking-tight text-slate-100">1. 짧게 한 번 누르기</div>
+                    </div>
+                    <div class="p-3 bg-slate-100">
+                        <!-- 스마트폰 목업 화면 -->
+                        <div id="area1" class="touch-area relative h-80 rounded-2xl overflow-hidden shadow-inner wallpaper-1 flex flex-col justify-between">
+                            <!-- 상태 표시줄 -->
+                            <div class="flex justify-between items-center px-4 pt-2 pb-1 text-[11px] font-semibold text-white/90">
+                                <span>9:41</span>
+                                <div class="flex items-center gap-1.5">
+                                    <span>5G</span>
+                                    <div class="w-4 h-2.5 rounded-[3px] border border-white/70 p-[1px] flex items-center">
+                                        <div class="w-full h-full bg-white rounded-[1px]"></div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- 중앙 시계 위젯 (실제 스마트폰 느낌) -->
+                            <div class="flex-1 flex flex-col items-center justify-center px-5 -mt-2">
+                                <div class="text-white/95 text-4xl font-extralight tracking-tight leading-none">9:41</div>
+                                <div class="text-white/60 text-[11px] font-medium mt-1">12월 30일 수요일</div>
+
+                                <!-- 중앙 메인 실행 앱 (전화) -->
+                                <div class="mt-6 flex flex-col items-center gap-1.5">
+                                    <button id="btn1" type="button" class="touch-guide-ring relative w-16 h-16 rounded-[1.25rem] bg-white/15 backdrop-blur-xl border-2 border-indigo-300/90 shadow-2xl flex items-center justify-center text-white active:scale-90 transition-transform cursor-pointer hover:bg-white/25">
+                                        <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 6.75c0 8.284 6.716 15 15 15h2.25a2.25 2.25 0 002.25-2.25v-1.372c0-.516-.351-.966-.852-1.091l-4.423-1.106c-.44-.11-.902.055-1.173.417l-.97 1.293c-.282.376-.769.542-1.21.38a12.035 12.035 0 01-7.143-7.143c-.162-.441.004-.928.38-1.21l1.293-.97c.363-.271.527-.734.417-1.173L6.963 3.102a1.125 1.125 0 00-1.091-.852H4.5A2.25 2.25 0 002.25 4.5v2.25z"/>
+                                        </svg>
+                                    </button>
+                                    <span class="text-[11px] font-medium text-white/90 tracking-tight">전화</span>
+                                </div>
+                            </div>
+
+                            <!-- 하단 글래스 독(Dock) 바 -->
+                            <div class="mx-3 mb-2.5 px-4 py-2 rounded-2xl bg-white/10 backdrop-blur-xl border border-white/15 flex items-center justify-around">
+                                <div class="w-10 h-10 rounded-xl bg-white/15 flex items-center justify-center text-white/80">
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M8.625 9.75a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0H8.25m4.125 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0H12m4.125 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0h-.375M21 12c0 4.556-4.03 8.25-9 8.25a9.764 9.764 0 01-2.555-.337A5.972 5.972 0 015.41 20.97a5.969 5.969 0 01-.474-.065 4.48 4.48 0 00.978-2.025c.09-.457-.133-.901-.467-1.226C3.93 16.178 3 14.189 3 12c0-4.556 4.03-8.25 9-8.25s9 3.694 9 8.25z"/>
+                                    </svg>
+                                </div>
+                                <div class="w-10 h-10 rounded-xl bg-white/15 flex items-center justify-center text-white/80">
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M6.827 6.175A2.31 2.31 0 015.186 7.23c-.38.054-.757.112-1.134.175C2.999 7.58 2.25 8.507 2.25 9.574V18a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18V9.574c0-1.067-.75-1.994-1.802-2.169a47.865 47.865 0 00-1.134-.175 2.31 2.31 0 01-1.64-1.055l-.822-1.316a2.192 2.192 0 00-1.736-1.039 48.774 48.774 0 00-5.232 0 2.192 2.192 0 00-1.736 1.039l-.821 1.316z"/>
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 12.75a4.5 4.5 0 11-9 0 4.5 4.5 0 019 0z"/>
+                                    </svg>
+                                </div>
+                                <div class="w-10 h-10 rounded-xl bg-white/15 flex items-center justify-center text-white/80">
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 21a9.004 9.004 0 008.716-6.747M12 21a9.004 9.004 0 01-8.716-6.747M12 21c2.485 0 4.5-4.03 4.5-9S14.485 3 12 3m0 18c-2.485 0-4.5-4.03-4.5-9S9.515 3 12 3m0 0a8.997 8.997 0 017.843 4.582M12 3a8.997 8.997 0 00-7.843 4.582m15.686 0A11.953 11.953 0 0112 10.5c-2.998 0-5.74-1.1-7.843-2.918m15.686 0A8.959 8.959 0 0121 12c0 .778-.099 1.533-.284 2.253m0 0A17.919 17.919 0 0112 16.5c-3.162 0-6.133-.815-8.716-2.247m0 0A9.015 9.015 0 013 12c0-1.605.42-3.113 1.157-4.418"/>
+                                    </svg>
+                                </div>
+                            </div>
+
+                            <!-- 실행된 앱 화면 오버레이 (모던 전화 앱 UI) -->
+                            <div id="appScreen1" class="hidden absolute inset-0 bg-slate-950 text-white flex flex-col z-20 animate-app-open">
+                                <div class="px-4 py-3 flex justify-between items-center border-b border-slate-800/80">
+                                    <span class="font-semibold text-sm text-slate-100">전화</span>
+                                    <button id="closeApp1" type="button" class="text-slate-400 hover:text-white bg-slate-800/80 px-2.5 py-1 rounded-full text-xs font-medium transition-colors">닫기</button>
+                                </div>
+                                <div class="flex-1 flex flex-col items-center justify-center gap-3 px-6">
+                                    <span id="status1" class="text-xs font-medium text-indigo-300 bg-indigo-500/15 border border-indigo-400/30 px-3 py-1 rounded-full">실행 1회</span>
+                                    <div class="grid grid-cols-3 gap-x-6 gap-y-3 mt-1 text-center text-slate-200 font-light text-lg">
+                                        <span class="w-10 h-10 rounded-full bg-slate-900 border border-slate-800 flex items-center justify-center">1</span>
+                                        <span class="w-10 h-10 rounded-full bg-slate-900 border border-slate-800 flex items-center justify-center">2</span>
+                                        <span class="w-10 h-10 rounded-full bg-slate-900 border border-slate-800 flex items-center justify-center">3</span>
+                                        <span class="w-10 h-10 rounded-full bg-slate-900 border border-slate-800 flex items-center justify-center">4</span>
+                                        <span class="w-10 h-10 rounded-full bg-slate-900 border border-slate-800 flex items-center justify-center">5</span>
+                                        <span class="w-10 h-10 rounded-full bg-slate-900 border border-slate-800 flex items-center justify-center">6</span>
+                                        <span class="w-10 h-10 rounded-full bg-slate-900 border border-slate-800 flex items-center justify-center">7</span>
+                                        <span class="w-10 h-10 rounded-full bg-slate-900 border border-slate-800 flex items-center justify-center">8</span>
+                                        <span class="w-10 h-10 rounded-full bg-slate-900 border border-slate-800 flex items-center justify-center">9</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2. 길게 누르기 (실제 앱 정보/컨텍스트 메뉴) -->
+            <div class="step-card bg-slate-950 rounded-[2.6rem] p-2.5 shadow-2xl border border-slate-700/80 ring-1 ring-white/10">
+                <div class="bg-white rounded-[2rem] overflow-hidden">
+                    <div class="bg-slate-900 text-white pt-2 pb-2.5 px-4 flex flex-col items-center">
+                        <div class="w-16 h-1 bg-slate-700 rounded-full mb-2"></div>
+                        <div class="font-bold text-sm tracking-tight text-slate-100">2. 길게 누르기</div>
+                    </div>
+                    <div class="p-3 bg-slate-100">
+                        <div id="area2" class="touch-area relative h-80 rounded-2xl overflow-hidden shadow-inner wallpaper-2 flex flex-col justify-between">
+                            <!-- 상태 표시줄 -->
+                            <div class="flex justify-between items-center px-4 pt-2 pb-1 text-[11px] font-semibold text-white/90">
+                                <span>9:41</span>
+                                <div class="flex items-center gap-1.5">
+                                    <span>5G</span>
+                                    <div class="w-4 h-2.5 rounded-[3px] border border-white/70 p-[1px] flex items-center">
+                                        <div class="w-full h-full bg-white rounded-[1px]"></div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- 중앙 길게 누르기 앱 아이콘 -->
+                            <div class="flex-1 flex flex-col items-center justify-center relative">
+                                <button id="btn2" type="button" class="touch-guide-ring relative w-16 h-16 rounded-[1.25rem] bg-white/15 backdrop-blur-xl border-2 border-indigo-300/90 shadow-2xl flex items-center justify-center text-white cursor-pointer active:scale-95 transition-transform">
+                                    <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M11.25 11.25l.041-.02a.75.75 0 011.063.852l-.708 2.836a.75.75 0 001.063.853l.041-.021M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-9-3.75h.008v.008H12V8.25z"/>
+                                    </svg>
+                                    <!-- 진행 링 SVG -->
+                                    <svg class="absolute -inset-1.5 w-[76px] h-[76px] -rotate-90 pointer-events-none" viewBox="0 0 70 70">
+                                        <circle class="progress-circle" cx="35" cy="35" r="30" fill="none" stroke="#818cf8" stroke-width="4" stroke-linecap="round" stroke-dasharray="188.4" stroke-dashoffset="188.4"/>
+                                    </svg>
+                                </button>
+                                <span class="text-[11px] font-medium text-white/90 mt-2">설정</span>
+
+                                <!-- 길게 눌렀을 때 나타나는 앱 정보 팝업 -->
+                                <div id="popup2" class="hidden absolute inset-x-4 top-1/2 -translate-y-1/2 bg-slate-900/95 backdrop-blur-xl border border-white/20 rounded-2xl p-4 shadow-2xl z-20 animate-app-open">
+                                    <div class="flex items-center justify-between border-b border-slate-700/80 pb-2 mb-2.5">
+                                        <span class="text-xs font-bold text-white">앱 정보</span>
+                                        <button id="closePopup2" type="button" class="text-[11px] text-slate-400 hover:text-white bg-slate-800 px-2 py-0.5 rounded-full">닫기</button>
+                                    </div>
+                                    <div class="space-y-1.5 text-[11px] text-slate-300">
+                                        <div class="flex justify-between"><span class="text-slate-400">앱 이름</span><span class="font-medium text-white">설정</span></div>
+                                        <div class="flex justify-between"><span class="text-slate-400">버전</span><span class="font-medium text-white">2.4.1</span></div>
+                                        <div class="flex justify-between"><span class="text-slate-400">저장 공간</span><span class="font-medium text-white">48.2 MB</span></div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- 하단 여백 -->
+                            <div class="h-6"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 3. 누르면서 끌기 (실제 홈 화면 앱 이동) -->
+            <div class="step-card bg-slate-950 rounded-[2.6rem] p-2.5 shadow-2xl border border-slate-700/80 ring-1 ring-white/10">
+                <div class="bg-white rounded-[2rem] overflow-hidden">
+                    <div class="bg-slate-900 text-white pt-2 pb-2.5 px-4 flex flex-col items-center">
+                        <div class="w-16 h-1 bg-slate-700 rounded-full mb-2"></div>
+                        <div class="font-bold text-sm tracking-tight text-slate-100">3. 누르면서 끌기</div>
+                    </div>
+                    <div class="p-3 bg-slate-100">
+                        <div id="area3" class="touch-area relative h-80 rounded-2xl overflow-hidden shadow-inner wallpaper-3">
+                            <!-- 상태 표시줄 -->
+                            <div class="flex justify-between items-center px-4 pt-2 pb-1 text-[11px] font-semibold text-white/90">
+                                <span>9:41</span>
+                                <div class="flex items-center gap-1.5">
+                                    <span>LTE</span>
+                                    <div class="w-4 h-2.5 rounded-[3px] border border-white/70 p-[1px] flex items-center">
+                                        <div class="w-full h-full bg-white rounded-[1px]"></div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- 홈 화면 그리드 가이드 -->
+                            <div class="grid grid-cols-3 gap-4 px-5 pt-8 h-[calc(100%-28px)]">
+                                <!-- 다른 고정 앱들 -->
+                                <div class="flex flex-col items-center gap-1 opacity-75">
+                                    <div class="w-14 h-14 rounded-2xl bg-amber-400 shadow flex items-center justify-center text-2xl">📅</div>
+                                </div>
+                                <div class="flex flex-col items-center gap-1 opacity-75">
+                                    <div class="w-14 h-14 rounded-2xl bg-sky-500 shadow flex items-center justify-center text-2xl">🌤️</div>
+                                </div>
+                                <div class="flex flex-col items-center gap-1 opacity-75">
+                                    <div class="w-14 h-14 rounded-2xl bg-rose-500 shadow flex items-center justify-center text-2xl">🎵</div>
+                                </div>
+
+                                <!-- 시작 빈칸 -->
+                                <div class="flex items-center justify-center">
+                                    <div id="startSlot3" class="w-14 h-14 rounded-2xl border-2 border-dashed border-white/40"></div>
+                                </div>
+                                <div class="flex flex-col items-center justify-center gap-1">
+                                    <span class="text-white/90 text-xl font-bold animate-pulse">→</span>
+                                </div>
+                                <!-- 목표 지점 (점선 슬롯) -->
+                                <div class="flex items-center justify-center">
+                                    <div id="target3" class="w-14 h-14 rounded-2xl border-2 border-dashed border-white/90 bg-white/15 flex items-center justify-center text-[10px] font-bold text-white transition-colors">
+                                        여기로
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- 드래그 가능한 실제 앱 아이콘 -->
+                            <div id="dragItem3" class="touch-guide-ring absolute w-14 h-14 rounded-2xl bg-gradient-to-br from-emerald-300 to-teal-500 shadow-xl border-2 border-white flex items-center justify-center text-2xl cursor-grab active:cursor-grabbing z-20" style="left: 20px; top: 120px;">
+                                💬
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 4. 밀기/슬라이드 (실제 홈 화면 페이지 넘기기) -->
+            <div class="step-card bg-slate-950 rounded-[2.6rem] p-2.5 shadow-2xl border border-slate-700/80 ring-1 ring-white/10">
+                <div class="bg-white rounded-[2rem] overflow-hidden">
+                    <div class="bg-slate-900 text-white pt-2 pb-2.5 px-4 flex flex-col items-center">
+                        <div class="w-16 h-1 bg-slate-700 rounded-full mb-2"></div>
+                        <div class="font-bold text-sm tracking-tight text-slate-100">4. 밀기/슬라이드</div>
+                    </div>
+                    <div class="p-3 bg-slate-100">
+                        <div id="area4" class="touch-area relative h-80 rounded-2xl overflow-hidden shadow-inner wallpaper-1 cursor-ew-resize">
+                            <!-- 상태 표시줄 -->
+                            <div class="flex justify-between items-center px-4 pt-2 pb-1 text-[11px] font-semibold text-white/90">
+                                <span>9:41</span>
+                                <div class="flex items-center gap-1.5">
+                                    <span>5G</span>
+                                    <div class="w-4 h-2.5 rounded-[3px] border border-white/70 p-[1px] flex items-center">
+                                        <div class="w-full h-full bg-white rounded-[1px]"></div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- 슬라이드 트랙 (3페이지) -->
+                            <div id="sliderTrack4" class="flex h-[calc(100%-28px)] w-[300%] smooth-transform">
+                                <!-- 페이지 1 -->
+                                <div class="w-1/3 h-full p-5 grid grid-cols-3 gap-3 content-start">
+                                    <div class="h-14 rounded-2xl bg-white/25 backdrop-blur flex items-center justify-center text-2xl">📞</div>
+                                    <div class="h-14 rounded-2xl bg-white/25 backdrop-blur flex items-center justify-center text-2xl">💬</div>
+                                    <div class="h-14 rounded-2xl bg-white/25 backdrop-blur flex items-center justify-center text-2xl">📷</div>
+                                    <div class="col-span-3 mt-6 text-center text-white font-bold text-lg drop-shadow">1페이지</div>
+                                    <div class="col-span-3 flex items-center justify-center gap-2 text-indigo-200 text-xs font-semibold animate-swipe-left mt-2">
+                                        <span>←</span>
+                                        <span>왼쪽으로 밀기</span>
+                                    </div>
+                                </div>
+                                <!-- 페이지 2 -->
+                                <div class="w-1/3 h-full p-5 grid grid-cols-3 gap-3 content-start">
+                                    <div class="h-14 rounded-2xl bg-amber-300/80 flex items-center justify-center text-2xl">📅</div>
+                                    <div class="h-14 rounded-2xl bg-emerald-300/80 flex items-center justify-center text-2xl">🗺️</div>
+                                    <div class="h-14 rounded-2xl bg-rose-300/80 flex items-center justify-center text-2xl">🎵</div>
+                                    <div class="col-span-3 mt-6 text-center text-white font-bold text-lg drop-shadow">2페이지</div>
+                                    <div class="col-span-3 flex items-center justify-center gap-3 text-indigo-200 text-xs font-semibold mt-2">
+                                        <span>← 왼쪽</span>
+                                        <span class="text-white/40">|</span>
+                                        <span>오른쪽 →</span>
+                                    </div>
+                                </div>
+                                <!-- 페이지 3 -->
+                                <div class="w-1/3 h-full p-5 grid grid-cols-3 gap-3 content-start">
+                                    <div class="h-14 rounded-2xl bg-purple-300/80 flex items-center justify-center text-2xl">⚙️</div>
+                                    <div class="h-14 rounded-2xl bg-sky-300/80 flex items-center justify-center text-2xl">☁️</div>
+                                    <div class="h-14 rounded-2xl bg-indigo-300/80 flex items-center justify-center text-2xl">🛒</div>
+                                    <div class="col-span-3 mt-6 text-center text-white font-bold text-lg drop-shadow">3페이지</div>
+                                    <div class="col-span-3 flex items-center justify-center gap-2 text-indigo-200 text-xs font-semibold mt-2">
+                                        <span>오른쪽으로 밀기</span>
+                                        <span>→</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- 실제 스마트폰 페이지 인디케이터 -->
+                            <div class="absolute bottom-3 left-1/2 -translate-x-1/2 flex gap-2 bg-black/25 px-3 py-1.5 rounded-full backdrop-blur-sm">
+                                <span class="dot4 w-2.5 h-2.5 rounded-full bg-white transition-all"></span>
+                                <span class="dot4 w-2.5 h-2.5 rounded-full bg-white/40 transition-all"></span>
+                                <span class="dot4 w-2.5 h-2.5 rounded-full bg-white/40 transition-all"></span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 5. 짧게 두 번 누르기 (실제 갤러리 사진 확대/축소) -->
+            <div class="step-card bg-slate-950 rounded-[2.6rem] p-2.5 shadow-2xl border border-slate-700/80 ring-1 ring-white/10">
+                <div class="bg-white rounded-[2rem] overflow-hidden">
+                    <div class="bg-slate-900 text-white pt-2 pb-2.5 px-4 flex flex-col items-center">
+                        <div class="w-16 h-1 bg-slate-700 rounded-full mb-2"></div>
+                        <div class="font-bold text-sm tracking-tight text-slate-100">5. 짧게 두 번 누르기</div>
+                    </div>
+                    <div class="p-3 bg-slate-100">
+                        <div id="area5" class="touch-area relative h-80 rounded-2xl overflow-hidden shadow-inner bg-black flex items-center justify-center cursor-pointer">
+                            <svg id="zoomImg5" class="w-full h-full object-cover transition-transform duration-300 ease-out" viewBox="0 0 320 288" preserveAspectRatio="xMidYMid slice">
+                                <defs>
+                                    <linearGradient id="skyGrad" x1="0" y1="0" x2="0" y2="1">
+                                        <stop offset="0%" stop-color="#38bdf8"/>
+                                        <stop offset="100%" stop-color="#bae6fd"/>
+                                    </linearGradient>
+                                </defs>
+                                <rect width="320" height="288" fill="url(#skyGrad)"/>
+                                <circle cx="240" cy="70" r="32" fill="#fde047"/>
+                                <path d="M0 288 L0 190 L90 120 L170 195 L235 135 L320 215 L320 288 Z" fill="#15803d"/>
+                                <path d="M0 288 L0 220 L110 155 L200 230 L270 175 L320 225 L320 288 Z" fill="#166534"/>
+                            </svg>
+                            <!-- 배율 뱃지 -->
+                            <div id="badge5" class="absolute bottom-3 right-3 px-2.5 py-1 rounded-full bg-black/60 backdrop-blur text-white text-xs font-bold pointer-events-none">
+                                100%
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 6. 두 손가락으로 집기 (실제 갤러리 핀치 줌) -->
+            <div class="step-card bg-slate-950 rounded-[2.6rem] p-2.5 shadow-2xl border border-slate-700/80 ring-1 ring-white/10">
+                <div class="bg-white rounded-[2rem] overflow-hidden">
+                    <div class="bg-slate-900 text-white pt-2 pb-2.5 px-4 flex flex-col items-center">
+                        <div class="w-16 h-1 bg-slate-700 rounded-full mb-2"></div>
+                        <div class="font-bold text-sm tracking-tight text-slate-100">6. 두 손가락으로 집기</div>
+                    </div>
+                    <div class="p-3 bg-slate-100">
+                        <div id="area6" class="touch-area relative h-80 rounded-2xl overflow-hidden shadow-inner bg-slate-900 flex items-center justify-center">
+                            <div id="pinchImg6" class="w-40 h-40 rounded-3xl bg-gradient-to-br from-amber-500/30 to-yellow-500/20 border border-white/20 flex items-center justify-center transition-transform duration-75">
+                                <span class="text-7xl drop-shadow-md">🌻</span>
+                            </div>
+                            <!-- 배율 게이지 -->
+                            <div class="absolute bottom-3 left-3 right-3 flex justify-between items-center pointer-events-none">
+                                <button id="resetZoom6" type="button" class="pointer-events-auto px-2.5 py-1 rounded-full bg-white/20 hover:bg-white/30 backdrop-blur text-white text-xs font-bold">
+                                    초기화
+                                </button>
+                                <div id="badge6" class="px-2.5 py-1 rounded-full bg-black/60 backdrop-blur text-white text-xs font-bold">
+                                    100%
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- 실습 완료 종료 화면 -->
+        <div id="completeScreen" class="hidden bg-slate-950 rounded-[2.6rem] p-2.5 shadow-2xl border border-slate-700/80 ring-1 ring-white/10 animate-app-open">
+            <div class="bg-slate-900 rounded-[2rem] p-8 flex flex-col items-center justify-center text-center h-[26.5rem]">
+                <div class="w-20 h-20 rounded-full bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center text-4xl mb-4">
+                    🎉
+                </div>
+                <h2 class="text-xl font-bold text-white mb-2">실습 완료!</h2>
+                <p class="text-sm text-slate-300 mb-6">6가지 터치 방법 실습을 모두 마쳤습니다.</p>
+                <button id="restartBtn" type="button" class="px-6 py-3 rounded-2xl bg-gradient-to-r from-indigo-500 to-blue-500 text-white font-bold text-sm shadow-lg hover:from-indigo-400 hover:to-blue-400 transition-all active:scale-95">
+                    처음부터 다시하기
+                </button>
+            </div>
+        </div>
+
+        <!-- 하단 이전 / 다음 단계 버튼 -->
+        <div id="navButtons" class="flex gap-3 mt-5">
+            <button id="prevBtn" type="button" disabled class="flex-1 py-3 rounded-2xl bg-slate-800 text-slate-300 font-bold text-sm border border-slate-700 hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed transition-all active:scale-95">
+                이전 단계
+            </button>
+            <button id="nextBtn" type="button" class="flex-1 py-3 rounded-2xl bg-gradient-to-r from-indigo-500 to-blue-500 text-white font-bold text-sm shadow-lg shadow-indigo-500/30 hover:from-indigo-400 hover:to-blue-400 disabled:opacity-40 disabled:cursor-not-allowed transition-all active:scale-95">
+                다음 단계
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // 단계별 전환 로직 (1개씩 표시 + 이전/다음 버튼 + 완료 종료 처리)
+        let initDragPositionFn = null;
+        (function() {
+            const cards = document.querySelectorAll('.step-card');
+            const dots = document.querySelectorAll('#stepDots span');
+            const counter = document.getElementById('stepCounter');
+            const prevBtn = document.getElementById('prevBtn');
+            const nextBtn = document.getElementById('nextBtn');
+            const navButtons = document.getElementById('navButtons');
+            const completeScreen = document.getElementById('completeScreen');
+            const restartBtn = document.getElementById('restartBtn');
+            let currentStep = 0;
+
+            const showStep = (index) => {
+                currentStep = Math.max(0, Math.min(cards.length - 1, index));
+                completeScreen.classList.add('hidden');
+                navButtons.classList.remove('hidden');
+                cards.forEach((card, i) => {
+                    card.classList.toggle('active', i === currentStep);
+                });
+                dots.forEach((dot, i) => {
+                    if (i === currentStep) {
+                        dot.className = 'w-6 h-1.5 rounded-full bg-indigo-400 transition-all';
+                    } else {
+                        dot.className = 'w-2 h-1.5 rounded-full bg-slate-600 transition-all';
+                    }
+                });
+                counter.textContent = `${currentStep + 1} / ${cards.length}`;
+                prevBtn.disabled = currentStep === 0;
+                // 마지막 단계에서도 '완료' 버튼을 누를 수 있도록 활성화
+                nextBtn.disabled = false;
+                nextBtn.textContent = currentStep === cards.length - 1 ? '완료' : '다음 단계';
+
+                // 3번 드래그 화면이 보일 때 초기 위치 정확히 계산
+                if (currentStep === 2 && typeof initDragPositionFn === 'function') {
+                    requestAnimationFrame(initDragPositionFn);
+                }
+            };
+
+            prevBtn.addEventListener('click', () => showStep(currentStep - 1));
+            nextBtn.addEventListener('click', () => {
+                if (currentStep === cards.length - 1) {
+                    // 마지막 단계 완료 버튼 클릭 시 종료 화면 표시
+                    cards.forEach((card) => card.classList.remove('active'));
+                    navButtons.classList.add('hidden');
+                    completeScreen.classList.remove('hidden');
+                    counter.textContent = '완료';
+                    dots.forEach((dot) => {
+                        dot.className = 'w-2 h-1.5 rounded-full bg-emerald-400 transition-all';
+                    });
+                } else {
+                    showStep(currentStep + 1);
+                }
+            });
+
+            restartBtn.addEventListener('click', () => showStep(0));
+        })();
+
+        // 1. 짧게 한 번 누르기 (실행 및 닫기 버그 없음 확인)
+        (function() {
+            const btn1 = document.getElementById('btn1');
+            const appScreen1 = document.getElementById('appScreen1');
+            const closeApp1 = document.getElementById('closeApp1');
+            const status1 = document.getElementById('status1');
+            let count = 0;
+
+            btn1.addEventListener('click', (e) => {
+                e.stopPropagation();
+                count++;
+                status1.textContent = `실행 ${count}회`;
+                appScreen1.classList.remove('hidden');
+            });
+
+            closeApp1.addEventListener('click', (e) => {
+                e.stopPropagation();
+                appScreen1.classList.add('hidden');
+            });
+        })();
+
+        // 2. 길게 누르기 (포인터 이탈/취소 시 타이머 완벽 정리)
+        (function() {
+            const btn2 = document.getElementById('btn2');
+            const popup2 = document.getElementById('popup2');
+            const closePopup2 = document.getElementById('closePopup2');
+            let pressTimer = null;
+
+            const cancelPress = () => {
+                if (pressTimer !== null) {
+                    clearTimeout(pressTimer);
+                    pressTimer = null;
+                }
+                btn2.classList.remove('long-press-active');
+            };
+
+            const startPress = (e) => {
+                if (e.button !== undefined && e.button !== 0) return;
+                e.preventDefault();
+                cancelPress();
+                popup2.classList.add('hidden');
+                // 애니메이션 재시작 보장
+                void btn2.offsetWidth;
+                btn2.classList.add('long-press-active');
+                pressTimer = setTimeout(() => {
+                    popup2.classList.remove('hidden');
+                    btn2.classList.remove('long-press-active');
+                    pressTimer = null;
+                }, 600);
+            };
+
+            btn2.addEventListener('pointerdown', startPress);
+            btn2.addEventListener('pointerup', cancelPress);
+            btn2.addEventListener('pointerleave', cancelPress);
+            btn2.addEventListener('pointercancel', cancelPress);
+
+            closePopup2.addEventListener('click', (e) => {
+                e.stopPropagation();
+                popup2.classList.add('hidden');
+            });
+        })();
+
+        // 3. 누르면서 끌기 (시작 위치 정확히 고정 및 목표 지점 스냅/완료 판정)
+        (function() {
+            const area3 = document.getElementById('area3');
+            const dragItem = document.getElementById('dragItem3');
+            const startSlot3 = document.getElementById('startSlot3');
+            const target3 = document.getElementById('target3');
+
+            let isDragging = false;
+            let offsetX = 0;
+            let offsetY = 0;
+
+            const initPosition = () => {
+                const areaRect = area3.getBoundingClientRect();
+                const startRect = startSlot3.getBoundingClientRect();
+                if (areaRect.width === 0 || startRect.width === 0) return;
+                dragItem.style.left = `${startRect.left - areaRect.left}px`;
+                dragItem.style.top = `${startRect.top - areaRect.top}px`;
+            };
+
+            window.addEventListener('load', initPosition);
+            window.addEventListener('resize', () => {
+                if (!isDragging) initPosition();
+            });
+            initDragPositionFn = () => {
+                if (!isDragging) initPosition();
+            };
+
+            const startDrag = (e) => {
+                if (e.button !== undefined && e.button !== 0) return;
+                e.preventDefault();
+                isDragging = true;
+                const itemRect = dragItem.getBoundingClientRect();
+                offsetX = e.clientX - itemRect.left;
+                offsetY = e.clientY - itemRect.top;
+                dragItem.setPointerCapture(e.pointerId);
+                dragItem.classList.add('scale-110');
+            };
+
+            const moveDrag = (e) => {
+                if (!isDragging) return;
+                const areaRect = area3.getBoundingClientRect();
+                let newX = e.clientX - areaRect.left - offsetX;
+                let newY = e.clientY - areaRect.top - offsetY;
+                newX = Math.max(0, Math.min(areaRect.width - dragItem.offsetWidth, newX));
+                newY = Math.max(0, Math.min(areaRect.height - dragItem.offsetHeight, newY));
+                dragItem.style.left = `${newX}px`;
+                dragItem.style.top = `${newY}px`;
+            };
+
+            const endDrag = (e) => {
+                if (!isDragging) return;
+                isDragging = false;
+                if (dragItem.hasPointerCapture(e.pointerId)) {
+                    dragItem.releasePointerCapture(e.pointerId);
+                }
+                dragItem.classList.remove('scale-110');
+
+                const itemRect = dragItem.getBoundingClientRect();
+                const targetRect = target3.getBoundingClientRect();
+                const dist = Math.hypot(
+                    (itemRect.left + itemRect.width / 2) - (targetRect.left + targetRect.width / 2),
+                    (itemRect.top + itemRect.height / 2) - (targetRect.top + targetRect.height / 2)
+                );
+
+                if (dist < 48) {
+                    const areaRect = area3.getBoundingClientRect();
+                    dragItem.style.left = `${targetRect.left - areaRect.left}px`;
+                    dragItem.style.top = `${targetRect.top - areaRect.top}px`;
+                    target3.classList.add('bg-emerald-400/40', 'border-emerald-300');
+                    target3.textContent = '완료!';
+                } else {
+                    target3.classList.remove('bg-emerald-400/40', 'border-emerald-300');
+                    target3.textContent = '여기로';
+                }
+            };
+
+            dragItem.addEventListener('pointerdown', startDrag);
+            dragItem.addEventListener('pointermove', moveDrag);
+            dragItem.addEventListener('pointerup', endDrag);
+            dragItem.addEventListener('pointercancel', endDrag);
+        })();
+
+        // 4. 밀기/슬라이드 (실시간 드래그 추종 + 경계 제한 버그 수정)
+        (function() {
+            const area4 = document.getElementById('area4');
+            const track4 = document.getElementById('sliderTrack4');
+            const dots = document.querySelectorAll('.dot4');
+            let currentSlide = 0;
+            let startX = 0;
+            let currentDiff = 0;
+            let isSwiping = false;
+
+            const updateSlide = () => {
+                track4.classList.add('smooth-transform');
+                track4.style.transform = `translateX(-${currentSlide * 33.3333}%)`;
+                dots.forEach((dot, idx) => {
+                    dot.classList.toggle('bg-white', idx === currentSlide);
+                    dot.classList.toggle('scale-110', idx === currentSlide);
+                    dot.classList.toggle('bg-white/40', idx !== currentSlide);
+                });
+            };
+
+            area4.addEventListener('pointerdown', (e) => {
+                isSwiping = true;
+                startX = e.clientX;
+                currentDiff = 0;
+                track4.classList.remove('smooth-transform');
+                area4.setPointerCapture(e.pointerId);
+            });
+
+            area4.addEventListener('pointermove', (e) => {
+                if (!isSwiping) return;
+                currentDiff = e.clientX - startX;
+                const width = area4.clientWidth || 1;
+                const offsetPercent = -(currentSlide * 33.3333) + ((currentDiff / width) * 33.3333);
+                track4.style.transform = `translateX(${offsetPercent}%)`;
+            });
+
+            const finishSwipe = (e) => {
+                if (!isSwiping) return;
+                isSwiping = false;
+                if (area4.hasPointerCapture(e.pointerId)) {
+                    area4.releasePointerCapture(e.pointerId);
+                }
+                if (currentDiff < -40 && currentSlide < 2) {
+                    currentSlide++;
+                } else if (currentDiff > 40 && currentSlide > 0) {
+                    currentSlide--;
+                }
+                updateSlide();
+            };
+
+            area4.addEventListener('pointerup', finishSwipe);
+            area4.addEventListener('pointercancel', finishSwipe);
+        })();
+
+        // 5. 짧게 두 번 누르기 (단일 탭/더블 탭 오작동 방지)
+        (function() {
+            const area5 = document.getElementById('area5');
+            const zoomImg5 = document.getElementById('zoomImg5');
+            const badge5 = document.getElementById('badge5');
+            let isZoomed = false;
+            let lastTap = 0;
+
+            area5.addEventListener('pointerdown', (e) => {
+                if (e.button !== undefined && e.button !== 0) return;
+                const now = Date.now();
+                const delta = now - lastTap;
+                if (delta > 0 && delta < 320) {
+                    isZoomed = !isZoomed;
+                    zoomImg5.style.transform = isZoomed ? 'scale(2)' : 'scale(1)';
+                    badge5.textContent = isZoomed ? '200%' : '100%';
+                    lastTap = 0;
+                } else {
+                    lastTap = now;
+                }
+            });
+        })();
+
+        // 6. 두 손가락으로 집기 (핀치 줌 + PC 휠 + 초기화 버튼)
+        (function() {
+            const area6 = document.getElementById('area6');
+            const pinchImg6 = document.getElementById('pinchImg6');
+            const badge6 = document.getElementById('badge6');
+            const resetZoom6 = document.getElementById('resetZoom6');
+            let scale = 1;
+            let initialDistance = null;
+            let initialScale = 1;
+
+            const applyScale = (newScale) => {
+                scale = Math.max(0.5, Math.min(2.5, newScale));
+                pinchImg6.style.transform = `scale(${scale.toFixed(3)})`;
+                badge6.textContent = `${Math.round(scale * 100)}%`;
+            };
+
+            const getDistance = (touches) => {
+                return Math.hypot(
+                    touches[0].clientX - touches[1].clientX,
+                    touches[0].clientY - touches[1].clientY
+                );
+            };
+
+            area6.addEventListener('touchstart', (e) => {
+                if (e.touches.length === 2) {
+                    e.preventDefault();
+                    initialDistance = Math.max(10, getDistance(e.touches));
+                    initialScale = scale;
+                }
+            }, { passive: false });
+
+            area6.addEventListener('touchmove', (e) => {
+                if (e.touches.length === 2 && initialDistance) {
+                    e.preventDefault();
+                    const currentDistance = getDistance(e.touches);
+                    applyScale(initialScale * (currentDistance / initialDistance));
+                }
+            }, { passive: false });
+
+            const endPinch = (e) => {
+                if (e.touches.length < 2) {
+                    initialDistance = null;
+                }
+            };
+
+            area6.addEventListener('touchend', endPinch);
+            area6.addEventListener('touchcancel', endPinch);
+
+            // PC 테스트용 마우스 휠
+            area6.addEventListener('wheel', (e) => {
+                e.preventDefault();
+                const delta = e.deltaY < 0 ? 0.1 : -0.1;
+                applyScale(scale + delta);
+            }, { passive: false });
+
+            resetZoom6.addEventListener('click', (e) => {
+                e.stopPropagation();
+                applyScale(1);
+            });
+        })();
+    </script>
+</body>
+</html>
